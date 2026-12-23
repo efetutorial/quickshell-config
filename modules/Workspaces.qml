@@ -13,7 +13,7 @@ Row {
     required property HyprlandMonitor monitor
 
     function icon(window: HyprlandToplevel): string {
-        const id = window?.wayland?.appId || window?.lastIpcObject?.class;
+        const id = window?.wayland?.appId || window?.lastIpcObject?.class || window?.title.match(/^\w+/)?.[0];
         if (!id)
             return "";
         const title = window.title.toLowerCase();
