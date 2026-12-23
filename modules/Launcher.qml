@@ -22,7 +22,7 @@ PanelWindow {
     readonly property var apps: DesktopEntries.applications.values
         .filter(e => !e.noDisplay)
         .sort((a, b) => a.name.localeCompare(b.name))
-        .map(e => ({ text: e.name, sub: e.genericName, icon: e.icon, exec: () => spawn(/^[A-Za-z0-9._-]+$/.test(e.id) ? [`${e.id}.desktop`] : e.command) }))
+        .map(e => ({ text: e.name, sub: e.genericName, meta: `${e.genericName} ${e.keywords} ${e.comment}`.toLowerCase(), icon: e.icon, exec: () => spawn(/^[A-Za-z0-9._-]+$/.test(e.id) ? [`${e.id}.desktop`] : e.command) }))
     readonly property var power: [["lock", "loginctl lock-session"], ["logout", "uwsm stop"], ["reboot", "systemctl reboot"], ["poweroff", "systemctl poweroff"]]
         .map(([text, sub]) => ({ text, sub, exec: () => Quickshell.execDetached(sub.split(" ")) }))
 
@@ -79,10 +79,10 @@ PanelWindow {
         return s;
     }
 
-    function fuzzy(q: string, t: string): real {
+    function fuzzy(q: string, t: string, meta: string): real {
         let total = 0;
         for (const tok of q.split(/\s+/).filter(Boolean)) {
-            const s = score(tok, t);
+            const s = Math.max(score(tok, t), meta.includes(tok) ? 0 : -1);
             if (s < 0)
                 return -1;
             total += s;
@@ -92,7 +92,7 @@ PanelWindow {
 
     function rank(items: var, q: string): var {
         return items
-            .map((x, i) => ({ x, i, s: fuzzy(q, x.text.toLowerCase()) }))
+            .map((x, i) => ({ x, i, s: fuzzy(q, x.text.toLowerCase(), x.meta ?? "") }))
             .filter(r => r.s >= 0)
             .sort((a, b) => b.s - a.s || a.i - b.i)
             .map(r => r.x);
